@@ -4,7 +4,6 @@ import com.foundation.ai.llm.chat.ChatModel;
 import com.foundation.ai.llm.chat.ChatRequest;
 import com.foundation.ai.llm.chat.ChatResponse;
 import com.foundation.ai.llm.registry.ChatModelRegistry;
-import org.springframework.stereotype.Component;
 
 /**
  * @ClassName: DefaultChatClient
@@ -12,7 +11,6 @@ import org.springframework.stereotype.Component;
  * @author: zhangqz
  * @date: 2026/9/6
  */
-@Component
 public class DefaultChatClient implements ChatClient {
 
     private final ChatModelRegistry modelRegistry;

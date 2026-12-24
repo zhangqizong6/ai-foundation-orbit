@@ -64,6 +64,8 @@ OpenAI-compatible API
 
 支持通过 Spring Boot 配置注册多个聊天模型，并通过统一的 `ChatClient` 进行调用。
 
+启用 Spring Boot 自动配置的应用引入 `ai-llm` 并配置模型后，可直接注入 `ChatClient`，无需扫描 Orbit 的包。应用自行声明 `ChatClient` 时，默认实现会让位。若排除 OpenAI 自动配置，可提供自己的 `ChatModelRegistry` 以继续使用默认客户端。
+
 ---
 
 ## 🏗️ Project Structure
