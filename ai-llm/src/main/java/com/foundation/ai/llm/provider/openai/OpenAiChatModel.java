@@ -1,5 +1,7 @@
 package com.foundation.ai.llm.provider.openai;
 
+import com.foundation.ai.llm.exception.ChatException;
+import com.foundation.ai.llm.exception.ChatException.Code;
 import com.foundation.ai.core.message.Message;
 import com.foundation.ai.core.message.MessageRole;
 import com.foundation.ai.core.message.TextContent;
@@ -46,6 +48,10 @@ public class OpenAiChatModel implements ChatModel {
     @Override
     public ChatResponse chat(ChatRequest request) {
 
+        if (request == null) {
+            throw new ChatException(Code.INVALID_REQUEST, "Chat request must not be null");
+        }
+
         OpenAiChatRequest openAiRequest = new OpenAiChatRequest();
 
         openAiRequest.setModel(modelId);
@@ -55,6 +61,9 @@ public class OpenAiChatModel implements ChatModel {
         request.getContext()
                 .getMessages()
                 .forEach(message -> {
+                    if (!(message.getContent() instanceof TextContent)) {
+                        throw new ChatException(Code.INVALID_REQUEST, "OpenAI requires text messages");
+                    }
                     TextContent content = (TextContent) message.getContent();
                     messages.add(new OpenAiMessage(message.getRole()
                                     .name()
@@ -82,20 +91,24 @@ public class OpenAiChatModel implements ChatModel {
     private ChatResponse convertResponse(OpenAiChatResponse response) {
 
         if (response == null) {
-            throw new IllegalStateException("OpenAI response must not be null");
+            throw new ChatException(Code.INVALID_RESPONSE, "OpenAI response must not be null");
         }
 
         if (response.getChoices() == null || response.getChoices().isEmpty()) {
-            throw new IllegalStateException("OpenAI response does not contain choices");
+            throw new ChatException(Code.INVALID_RESPONSE, "OpenAI response does not contain choices");
         }
 
         OpenAiChoice choice = response.getChoices().get(0);
 
-        if (choice.getMessage() == null) {
-            throw new IllegalStateException("OpenAI response message must not be null");
+        if (choice == null || choice.getMessage() == null) {
+            throw new ChatException(Code.INVALID_RESPONSE, "OpenAI response message must not be null");
         }
 
         OpenAiMessage responseMessage = choice.getMessage();
+
+        if (responseMessage.getContent() == null) {
+            throw new ChatException(Code.INVALID_RESPONSE, "OpenAI response content must not be null");
+        }
 
         Message message = new Message(MessageRole.ASSISTANT, new TextContent(responseMessage.getContent()));
 

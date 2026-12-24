@@ -1,11 +1,20 @@
 package com.foundation.ai.llm.provider.openai;
 
+import com.foundation.ai.llm.exception.ChatException;
+import com.foundation.ai.llm.exception.ChatException.Code;
 import com.foundation.ai.llm.provider.openai.dto.OpenAiChatRequest;
 import com.foundation.ai.llm.provider.openai.dto.OpenAiChatResponse;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.util.StringUtils;
+
+import java.net.URI;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.UnknownContentTypeException;
 
 /**
  * @ClassName: OpenAiClient
@@ -39,17 +48,44 @@ public class OpenAiClient {
 
     public OpenAiChatResponse chat(OpenAiChatRequest request) {
 
+        if (request == null) {
+            throw new ChatException(Code.INVALID_REQUEST, "OpenAI request must not be null");
+        }
         String url = buildChatUrl();
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.setBearerAuth(properties.getApiKey());
         HttpEntity<OpenAiChatRequest> entity = new HttpEntity<>(request, headers);
-        return restTemplate.postForObject(url, entity, OpenAiChatResponse.class);
+        try {
+            return restTemplate.postForObject(url, entity, OpenAiChatResponse.class);
+        } catch (RestClientResponseException ex) {
+            int status = ex.getRawStatusCode();
+            throw new ChatException(Code.PROVIDER_FAILURE, "OpenAI HTTP error " + status, status, ex);
+        } catch (RestClientException ex) {
+            if (ex instanceof UnknownContentTypeException || ex.contains(HttpMessageNotReadableException.class)) {
+                throw new ChatException(Code.INVALID_RESPONSE, "Cannot decode OpenAI response", ex);
+            }
+            throw new ChatException(Code.PROVIDER_FAILURE, "OpenAI request failed", ex);
+        }
     }
 
     private String buildChatUrl() {
         String baseUrl = properties.getBaseUrl();
+
+        if (!StringUtils.hasText(baseUrl)) {
+            throw new ChatException(Code.INVALID_CONFIGURATION, "OpenAI baseUrl is required");
+        }
+
+        try {
+            URI uri = URI.create(baseUrl);
+            if (uri.getHost() == null || uri.getRawQuery() != null || uri.getRawFragment() != null
+                    || !("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()))) {
+                throw new ChatException(Code.INVALID_CONFIGURATION, "Invalid OpenAI baseUrl");
+            }
+        } catch (IllegalArgumentException ex) {
+            throw new ChatException(Code.INVALID_CONFIGURATION, "Invalid OpenAI baseUrl", ex);
+        }
 
         if (baseUrl.endsWith("/")) {
             return baseUrl + "chat/completions";

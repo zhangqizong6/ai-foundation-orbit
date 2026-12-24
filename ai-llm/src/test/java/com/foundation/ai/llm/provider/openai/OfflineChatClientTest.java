@@ -2,6 +2,7 @@ package com.foundation.ai.llm.provider.openai;
 
 import com.foundation.ai.core.context.Context;
 import com.foundation.ai.core.message.Message;
+import com.foundation.ai.core.message.MessageContent;
 import com.foundation.ai.core.message.MessageRole;
 import com.foundation.ai.core.message.TextContent;
 import com.foundation.ai.core.metadata.Metadata;
@@ -11,6 +12,8 @@ import com.foundation.ai.llm.chat.ChatResponse;
 import com.foundation.ai.llm.client.ChatClient;
 import com.foundation.ai.llm.client.DefaultChatClient;
 import com.foundation.ai.llm.registry.DefaultChatModelRegistry;
+import com.foundation.ai.llm.exception.ChatException;
+import com.foundation.ai.llm.exception.ChatException.Code;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -19,11 +22,14 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
+import java.net.SocketTimeoutException;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.Arrays;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
@@ -108,18 +114,19 @@ class OfflineChatClientTest {
 
     @Test
     void unknownModelFailsBeforeHttp() {
-        assertThatThrownBy(() -> client.chat(requestFor("unknown")))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("unknown");
+        ChatException error = failure(requestFor("unknown"));
+        assertThat(error.getCode()).isEqualTo(Code.MODEL_NOT_FOUND);
+        assertThat(error).hasMessageContaining("unknown");
         server.verify();
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"{}", "{\"choices\":[]}", "{\"choices\":[{}]}"})
+    @ValueSource(strings = {"", "{}", "{\"choices\":[]}", "{\"choices\":[{}]}",
+            "{\"choices\":[null]}", "{\"choices\":[{\"message\":{\"content\":null}}]}"})
     void rejectsIncompleteResponses(String body) {
         server.expect(requestTo(ENDPOINT)).andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
 
-        assertThatThrownBy(() -> client.chat(requestFor("first")))
-                .isInstanceOf(IllegalStateException.class);
+        assertThat(failure(requestFor("first")).getCode()).isEqualTo(Code.INVALID_RESPONSE);
         server.verify();
     }
 
@@ -127,9 +134,58 @@ class OfflineChatClientTest {
     void surfacesHttpFailure() {
         server.expect(requestTo(ENDPOINT)).andRespond(withServerError());
 
-        assertThatThrownBy(() -> client.chat(requestFor("first")))
-                .isInstanceOf(HttpServerErrorException.class);
+        ChatException error = failure(requestFor("first"));
+        assertThat(error.getCode()).isEqualTo(Code.PROVIDER_FAILURE);
+        assertThat(error.getHttpStatus()).isEqualTo(500);
+        assertThat(error).hasCauseInstanceOf(HttpServerErrorException.class);
         server.verify();
+    }
+
+    @Test
+    void rejectsInvalidInputBeforeHttp() {
+        assertThat(failure(null).getCode()).isEqualTo(Code.INVALID_REQUEST);
+        ChatException error = catchThrowableOfType(() -> requestFor(" "), ChatException.class);
+        assertThat(error.getCode()).isEqualTo(Code.INVALID_REQUEST);
+
+        Context context = new Context();
+        context.addMessage(new Message(MessageRole.USER, new MessageContent() {}));
+        assertThat(failure(new ChatRequest("first", context)).getCode()).isEqualTo(Code.INVALID_REQUEST);
+        server.verify();
+    }
+
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.NullSource
+    @ValueSource(strings = {" ", "bad url", "relative/path"})
+    void rejectsInvalidConfigurationBeforeHttp(String baseUrl) {
+        properties.setBaseUrl(baseUrl);
+        assertThat(failure(requestFor("first")).getCode()).isEqualTo(Code.INVALID_CONFIGURATION);
+        server.verify();
+    }
+
+    @Test
+    void classifiesMalformedJsonWithoutCopyingResponseToMessage() {
+        server.expect(requestTo(ENDPOINT)).andRespond(withSuccess("private-data", MediaType.APPLICATION_JSON));
+        ChatException error = failure(requestFor("first"));
+        assertThat(error.getCode()).isEqualTo(Code.INVALID_RESPONSE);
+        assertThat(error.getCause()).isNotNull();
+        assertThat(error.getMessage()).doesNotContain("private-data");
+        server.verify();
+    }
+
+    @Test
+    void timeoutHasNoHttpStatus() {
+        server.expect(requestTo(ENDPOINT)).andRespond(request -> {
+            throw new SocketTimeoutException("timeout");
+        });
+        ChatException error = failure(requestFor("first"));
+        assertThat(error.getCode()).isEqualTo(Code.PROVIDER_FAILURE);
+        assertThat(error.getHttpStatus()).isNull();
+        assertThat(error).hasCauseInstanceOf(ResourceAccessException.class);
+        server.verify();
+    }
+
+    private ChatException failure(ChatRequest request) {
+        return catchThrowableOfType(() -> client.chat(request), ChatException.class);
     }
 
     private ChatRequest requestFor(String modelId) {
