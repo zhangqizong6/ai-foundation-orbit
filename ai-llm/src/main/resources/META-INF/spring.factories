@@ -1,2 +1,3 @@
 org.springframework.boot.autoconfigure.EnableAutoConfiguration=\
-com.foundation.ai.llm.provider.openai.OpenAiAutoConfiguration
+com.foundation.ai.llm.provider.openai.OpenAiAutoConfiguration,\
+com.foundation.ai.llm.autoconfigure.ChatClientAutoConfiguration
