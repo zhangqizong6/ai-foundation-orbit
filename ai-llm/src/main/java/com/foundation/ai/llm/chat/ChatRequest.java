@@ -1,5 +1,7 @@
 package com.foundation.ai.llm.chat;
 
+import com.foundation.ai.llm.exception.ChatException;
+import com.foundation.ai.llm.exception.ChatException.Code;
 import com.foundation.ai.core.context.Context;
 import com.foundation.ai.core.metadata.Metadata;
 
@@ -26,19 +28,19 @@ public final class ChatRequest {
     public ChatRequest(String modelId, Context context, ChatOptions options, Metadata metadata) {
 
         if (modelId == null || modelId.trim().isEmpty()) {
-            throw new IllegalArgumentException("Chat modelId must not be empty");
+            throw new ChatException(Code.INVALID_REQUEST, "Chat modelId must not be empty");
         }
 
         if (context == null) {
-            throw new IllegalArgumentException("Chat context must not be null");
+            throw new ChatException(Code.INVALID_REQUEST, "Chat context must not be null");
         }
 
         if (options == null) {
-            throw new IllegalArgumentException("Chat options must not be null");
+            throw new ChatException(Code.INVALID_REQUEST, "Chat options must not be null");
         }
 
         if (metadata == null) {
-            throw new IllegalArgumentException("Chat metadata must not be null");
+            throw new ChatException(Code.INVALID_REQUEST, "Chat metadata must not be null");
         }
 
         this.modelId = modelId;

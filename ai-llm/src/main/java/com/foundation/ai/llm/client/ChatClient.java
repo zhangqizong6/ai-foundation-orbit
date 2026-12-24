@@ -2,6 +2,7 @@ package com.foundation.ai.llm.client;
 
 import com.foundation.ai.llm.chat.ChatRequest;
 import com.foundation.ai.llm.chat.ChatResponse;
+import com.foundation.ai.llm.exception.ChatException;
 
 /**
  * @ClassName: ChatClient
@@ -15,6 +16,7 @@ public interface ChatClient {
      *
      * @param request 聊天请求
      * @return 聊天响应
+     * @throws ChatException 默认客户端及内置 Provider 的聊天调用失败
      */
     ChatResponse chat(ChatRequest request);
 }
