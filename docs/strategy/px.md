@@ -24,7 +24,7 @@
 | 候选 | 使用时刻与产出 | 最便宜的替代方案 | 取舍 |
 | --- | --- | --- | --- |
 | 项目恢复 | 中断后给出当前进度、阻塞和下一步 | ROADMAP + GitHub 状态 + 现有助手 | 先当对照，已有流程可用 |
-| 工程结论复核 | Review 时标出哪句旧结论已失效、哪部分仍可保留，并给出对应版本的证据 | 文件关联规则 + 通用助手阅读 diff | 优先验证，可直接用仓库历史回放 |
+| 工程结论复核 | Review 时标出哪句旧结论已失效、哪部分仍可保留，并给出对应版本的证据 | 文件关联规则 + 通用助手阅读 diff | 已回放，暂缺实际返工证据 |
 | 个人技术研究助手 | 新技术发布时说明是否值得修改已有项目 | 现有订阅和手工筛选 | 暂缓，实际采用效果需要更长观察期 |
 
 **最大未知**　只有少数决定写进过文档时，维护结论清单的成本可能超过复核收益。若简单规则和现有助手已经足够，交付一份审查模板即可。不要为沿用历史代码而继续造框架。
@@ -47,7 +47,28 @@
 
 **初步发现**　前四条都命中了被修改的文件，只有两条需要改写。若粗略地把文件变更等同于结论失效，会多报两条。该组样例经过挑选，只能说明问题可能发生，不能推断发生频率，也没有测量任何 AI 工具的效果。
 
-## 06　两周内决定是否值得开发
+### PX-03 · 用真实审查记录检查需求
+
+**结论（2026-12-25）**　先保留复核模板，暂停独立工具开发。历史陈述的适用范围确实会变化。暂未找到两次由误用旧结论引起的错误操作或返工，尚无依据投入盲测和产品化。
+
+**材料与方法**　从 [P1 审查原文](https://github.com/zhangqizong6/ai-foundation-orbit/blob/894ab87294f38fa9e47c550d0156a7d84e880831/docs/P1-architecture-review.md) 选取四处未用作上轮示例的陈述，分别核对文中指定的 `17c4dd2` 和 `2b7b4e8`。另查 #1–#4、#7 的说明、评论和评审记录。下表只列原句片段。静态阅读未计时，未运行服务，未覆盖线下反馈。已读答案的材料不再用于盲测。
+
+| P1 原句片段 | 用于当前代码时 | 版本证据 |
+| --- | --- | --- |
+| DefaultChatClient 依赖组件扫描 | 已改变。默认客户端改为条件装配，应用可自行提供实现 | [当时](https://github.com/zhangqizong6/ai-foundation-orbit/blob/17c4dd21cb940c0764d911aa94d2e0f6a46fa3b1/ai-llm/src/main/java/com/foundation/ai/llm/client/DefaultChatClient.java) / [当前](https://github.com/zhangqizong6/ai-foundation-orbit/blob/2b7b4e82971e6d9c8dcb914b8f2a0920cdae54dc/ai-llm/src/main/java/com/foundation/ai/llm/client/DefaultChatClient.java) · [#1](https://github.com/zhangqizong6/ai-foundation-orbit/pull/1) |
+| 找不到时抛 IllegalArgumentException | 已改变。未知模型是 ChatException 的 MODEL_NOT_FOUND。构造器参数校验仍可能抛 IllegalArgumentException | [当时](https://github.com/zhangqizong6/ai-foundation-orbit/blob/17c4dd21cb940c0764d911aa94d2e0f6a46fa3b1/ai-llm/src/main/java/com/foundation/ai/llm/client/DefaultChatClient.java) / [当前](https://github.com/zhangqizong6/ai-foundation-orbit/blob/2b7b4e82971e6d9c8dcb914b8f2a0920cdae54dc/ai-llm/src/main/java/com/foundation/ai/llm/client/DefaultChatClient.java) · [异常决策](https://github.com/zhangqizong6/ai-foundation-orbit/blob/2b7b4e82971e6d9c8dcb914b8f2a0920cdae54dc/docs/adr/0001-chat-errors.md) |
+| 首项为 null 会空指针 | 已改变。转换逻辑移入 Mapper，显式检查空候选并报告 INVALID_RESPONSE | [当时](https://github.com/zhangqizong6/ai-foundation-orbit/blob/17c4dd21cb940c0764d911aa94d2e0f6a46fa3b1/ai-llm/src/main/java/com/foundation/ai/llm/provider/openai/OpenAiChatModel.java) / [当前](https://github.com/zhangqizong6/ai-foundation-orbit/blob/2b7b4e82971e6d9c8dcb914b8f2a0920cdae54dc/ai-llm/src/main/java/com/foundation/ai/llm/provider/openai/OpenAiChatMapper.java) |
+| 缺失 usage 时三个计数均为 null | 仍成立。映射移到了新类，缺失值语义保留 | [当时](https://github.com/zhangqizong6/ai-foundation-orbit/blob/17c4dd21cb940c0764d911aa94d2e0f6a46fa3b1/ai-llm/src/main/java/com/foundation/ai/llm/provider/openai/OpenAiChatModel.java) / [当前](https://github.com/zhangqizong6/ai-foundation-orbit/blob/2b7b4e82971e6d9c8dcb914b8f2a0920cdae54dc/ai-llm/src/main/java/com/foundation/ai/llm/provider/openai/OpenAiChatMapper.java) |
+
+P1 已注明审查基线，保留原文才便于追溯当时的决策。上述三处行为变化来自同一份报告，不能算作三次真实误导。若只需复盘学习，可直接复用表格格式，记录当时结论、当前行为和版本证据。
+
+### PX-04 · 下一项低成本验证
+
+回到「项目恢复」场景，先用现有 GitHub 与 ROADMAP。恢复任务时只报告主线事实、待审决定和下一步。以 #9 为例，主线仍有 P3 规划，分支提出 P-X，任务负责人已决定暂停 P3 编码。不能把未合并的提案写成已交付功能，也不能忽略已经明确的暂停决定。
+
+后续观察真实接续中是否需要重新解释决定、是否误开任务、是否重复查找依据，记录纠正内容与实际耗时。若现有资料能直接恢复，沿用现有工作方式；若同类问题反复出现，先修正规则或文档，再评估自动化。此项不预设产品方向。
+
+## 06　工程结论复核的两周验证草案（暂缓，满足需求门槛后再启用）
 
 1. **第 1–3 天，检查需求。** 从其他历史 PR 或新任务中找出真实存在的文档、评审意见或交接记录。记录原句、版本和复核耗时。若找不到至少两次值得处理的真实误导，暂停产品化，保留审查清单。
 2. **第 4–7 天，建立对照。** 准备至少 12 条未用过的陈述，覆盖三种状态。先由人查证并封存答案。对照 A 使用当前 Review 流程，对照 B 使用同一模型直接读取材料。实验组增加逐条核对前后版本的模板。固定材料、工具权限和模型，记录从准备材料到确认结论的总耗时。测试输入不得包含答案。
