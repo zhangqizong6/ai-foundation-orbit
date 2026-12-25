@@ -57,12 +57,56 @@ public class OpenAiProperties {
 
         private String modelId;
 
+        /** 服务端接收的模型名，默认使用 modelId。 */
+        private String remoteModel;
+
+        /** 配置后独立使用该地址和凭据。 */
+        private Endpoint endpoint;
+
+        public String getRemoteModel() {
+            return remoteModel;
+        }
+
+        public void setRemoteModel(String remoteModel) {
+            this.remoteModel = remoteModel;
+        }
+
+        public Endpoint getEndpoint() {
+            return endpoint;
+        }
+
+        public void setEndpoint(Endpoint endpoint) {
+            this.endpoint = endpoint;
+        }
+
         public String getModelId() {
             return modelId;
         }
 
         public void setModelId(String modelId) {
             this.modelId = modelId;
+        }
+    }
+
+    public static class Endpoint {
+
+        private String baseUrl;
+        private String apiKey;
+
+        public String getBaseUrl() {
+            return baseUrl;
+        }
+
+        public void setBaseUrl(String baseUrl) {
+            this.baseUrl = baseUrl;
+        }
+
+        public String getApiKey() {
+            return apiKey;
+        }
+
+        public void setApiKey(String apiKey) {
+            this.apiKey = apiKey;
         }
     }
 }

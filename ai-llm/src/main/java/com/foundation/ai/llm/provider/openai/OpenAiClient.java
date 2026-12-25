@@ -9,12 +9,12 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.util.StringUtils;
-
-import java.net.URI;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.client.UnknownContentTypeException;
+
+import java.net.URI;
 
 /**
  * @ClassName: OpenAiClient
@@ -46,6 +46,14 @@ public class OpenAiClient {
         this.properties = properties;
     }
 
+    /** 为独立服务创建客户端。自定义客户端可覆盖该方法保留其专用行为。 */
+    protected OpenAiClient forEndpoint(OpenAiProperties.Endpoint endpoint) {
+        OpenAiProperties scoped = new OpenAiProperties();
+        scoped.setBaseUrl(endpoint.getBaseUrl());
+        scoped.setApiKey(endpoint.getApiKey());
+        return new OpenAiClient(restTemplate, scoped);
+    }
+
     public OpenAiChatResponse chat(OpenAiChatRequest request) {
 
         if (request == null) {
@@ -55,7 +63,9 @@ public class OpenAiClient {
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
-        headers.setBearerAuth(properties.getApiKey());
+        if (StringUtils.hasText(properties.getApiKey())) {
+            headers.setBearerAuth(properties.getApiKey());
+        }
         HttpEntity<OpenAiChatRequest> entity = new HttpEntity<>(request, headers);
         try {
             return restTemplate.postForObject(url, entity, OpenAiChatResponse.class);

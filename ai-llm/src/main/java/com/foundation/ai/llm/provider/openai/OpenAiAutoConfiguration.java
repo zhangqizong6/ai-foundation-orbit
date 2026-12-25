@@ -1,12 +1,14 @@
 package com.foundation.ai.llm.provider.openai;
 
 import com.foundation.ai.llm.chat.ChatModel;
+import com.foundation.ai.llm.exception.ChatException;
 import com.foundation.ai.llm.registry.ChatModelRegistry;
 import com.foundation.ai.llm.registry.DefaultChatModelRegistry;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.ArrayList;
@@ -54,8 +56,15 @@ public class OpenAiAutoConfiguration {
                     continue;
                 }
 
-                models.add(new OpenAiChatModel(modelId, client)
-                );
+                String remoteModel = modelProperties.getRemoteModel();
+                OpenAiProperties.Endpoint endpoint = modelProperties.getEndpoint();
+                if (endpoint != null && !StringUtils.hasText(endpoint.getBaseUrl())) {
+                    throw new ChatException(ChatException.Code.INVALID_CONFIGURATION,
+                            "OpenAI endpoint.base-url is required for " + modelId);
+                }
+                models.add(new OpenAiChatModel(modelId,
+                        StringUtils.hasText(remoteModel) ? remoteModel : modelId,
+                        endpoint == null ? client : client.forEndpoint(endpoint)));
             }
         }
 

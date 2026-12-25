@@ -17,9 +17,15 @@ public class OpenAiChatModel implements ChatModel {
 
     private final String modelId;
 
+    private final String remoteModel;
+
     private final OpenAiClient client;
 
     public OpenAiChatModel(String modelId, OpenAiClient client) {
+        this(modelId, modelId, client);
+    }
+
+    OpenAiChatModel(String modelId, String remoteModel, OpenAiClient client) {
 
         if (modelId == null || modelId.trim().isEmpty()) {
             throw new IllegalArgumentException("OpenAI modelId must not be empty");
@@ -30,13 +36,14 @@ public class OpenAiChatModel implements ChatModel {
         }
 
         this.modelId = modelId;
+        this.remoteModel = remoteModel;
         this.client = client;
     }
 
     @Override
     public ChatResponse chat(ChatRequest request) {
 
-        OpenAiChatRequest payload = OpenAiChatMapper.toRequest(modelId, request);
+        OpenAiChatRequest payload = OpenAiChatMapper.toRequest(remoteModel, request);
         OpenAiChatResponse response = client.chat(payload);
         return OpenAiChatMapper.toResponse(modelId, response);
     }

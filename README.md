@@ -66,6 +66,27 @@ OpenAI-compatible API
 
 启用 Spring Boot 自动配置的应用引入 `ai-llm` 并配置模型后，可直接注入 `ChatClient`，无需扫描 Orbit 的包。应用自行声明 `ChatClient` 时，默认实现会让位。若排除 OpenAI 自动配置，可提供自己的 `ChatModelRegistry` 以继续使用默认客户端。
 
+### 多服务配置
+
+下面让本机和远端服务都运行同名模型。用 `new ChatRequest("local", context)` 或 `new ChatRequest("cloud", context)` 选择服务，响应的 `getModelId()` 保留调用时的名字。
+
+```yaml
+ai:
+  llm:
+    openai:
+      base-url: https://example.invalid/v1
+      api-key: ${AI_LLM_API_KEY}
+      models:
+        - model-id: cloud
+          remote-model: qwen3
+        - model-id: local
+          remote-model: qwen3
+          endpoint:
+            base-url: http://localhost:11434/v1
+```
+
+将示例地址和模型名换成实际部署值。每个 `model-id` 必须唯一。省略 `remote-model` 时沿用 `model-id`。省略 `endpoint` 时使用全局客户端。独立端点必须指定 `base-url`，需要认证时配置 `endpoint.api-key`，未配置时内置客户端不发送认证头，也不继承全局密钥。
+
 ---
 
 ## 🏗️ Project Structure
