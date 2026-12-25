@@ -1,6 +1,6 @@
 # Orbit 开发路线与阶段交接
 
-**当前进度**　P2 已合并，P3 处于原理学习与方案讨论阶段，尚未编码。先理解向量相似度，再评审输入输出和任务拆分。
+**当前进度**　P-X 战略重审已启动。暂停 P3-01 及后续编码。保留 P0–P2 与 P3-00 学习记录。先验证值得长期投入的用户任务，再决定是否继续、换方向或重写。
 
 本页记录已确认的进度和下一步。长期学习目标见[项目背景](ai-chat-init-context.md)，工程约定见 [AGENTS.md](AGENTS.md)，运行方式见 [README](README.md)。代码状态以 main、PR 和对应提交的 CI 为准。若进度落后，先核对差异再续做。
 
@@ -8,7 +8,9 @@
 
 | 标识与目标 | 进度与依据 | 待确认或未验证 | 下一步与前提 |
 | --- | --- | --- | --- |
-| P3 起步 · 语义相似度 | [用例与评估设计](docs/learning/context-selection.md)已整理，见下方交接 | 尚无实测，模块与 Provider 待定 | 用相关、干扰和无答案样例讨论排序，再评审契约 |
+| P-X 01–02 · 已有方案与岗位 | [首轮调研](docs/strategy/px.md) | 公开资料，未实测竞品 | 将现有助手纳入对照 |
+| P-X 03–05 · 选题与证据 | 核对 #5、#6、#8，整理 5 个教学样例 | 真实需求频率未知，候选方向未定 | 找真实过期陈述，区分文档问题和产品需求 |
+| P-X 06–07 · 验证与取舍 | [两周验证草案](docs/strategy/px.md) | 无盲测结果或技术选型 | 先测现有流程，依据收益决定是否开发 |
 
 每个已确认的子任务单独一行，随实现或设计 PR 一起更新。记录可复核的交付内容和测试入口，阶段收尾时把摘要及 PR 链接归入阶段记录。
 
@@ -21,9 +23,17 @@
 | P0 工程治理 | 完成 | JDK 8、Spring Boot 2.7.18、Maven 验证与仓库协作规范 |
 | P1 架构审查 | 完成 | 识别自动装配、消息映射和上下文共享问题，形成 P2 任务 |
 | P2 LLM 基础能力 | 已合并 | [自动装配](https://github.com/zhangqizong6/ai-foundation-orbit/pull/1)、[离线测试](https://github.com/zhangqizong6/ai-foundation-orbit/pull/2)、[异常](https://github.com/zhangqizong6/ai-foundation-orbit/pull/3)、[协议映射](https://github.com/zhangqizong6/ai-foundation-orbit/pull/4)、[请求快照](https://github.com/zhangqizong6/ai-foundation-orbit/pull/5)、[多服务路由](https://github.com/zhangqizong6/ai-foundation-orbit/pull/6) |
-| P3 Embedding | 待设计 | 先评审文本向量化契约，再编码 |
+| P3 Embedding | 暂停 | 已讨论向量原理与兼容性，尚未开始 P3-01 |
+| P-X 战略重审 | 进行中 | 优先验证实际价值，产品定位待决 |
 
-## P2 → P3 交接
+## P-X 交接
+
+- 2026-12-25 核对 [PR #8](https://github.com/zhangqizong6/ai-foundation-orbit/pull/8) 已合并至 `2b7b4e8`。未查到该合并提交的 CI 运行记录。启动时无在审 PR。
+- 当前决策限于启动重审和暂停原开发顺序。保留已有实现与 JDK 8 基线。允许评估现代 JDK、复用框架、从头实现或停止开发。
+- 下一步从其他 PR 寻找真实的过期陈述。优先用已有工具和[复核模板](docs/strategy/px.md)验证价值，暂不做平台。Notion 已有 P2 与 P3-00 知识点，本阶段尚无定稿结论。
+- 阶段退出条件为记录实际验证结果，形成继续、转向或停止的建议，经确认再重排后续阶段。
+
+## 历史资料 · P2 → P3 交接（已暂停）
 
 - 2026-12-25 核对。起点为 [P2 收尾版本](https://github.com/zhangqizong6/ai-foundation-orbit/tree/1785f2d927e2be73e3769c2dc07bab19e7cd0aed)。[PR #6 验证](https://github.com/zhangqizong6/ai-foundation-orbit/actions/runs/51713392811) 通过 37 项，跳过 1 项真实模型测试。未验证实际服务的连通性和凭据。
 - 保留 ai-core 的通用领域概念。ai-llm 负责聊天，Provider 处理厂商协议。参阅[架构决策](docs/adr/)。Embedding 是否需要新模块、哪些能力复用，留待评审。
@@ -32,7 +42,7 @@
 - **待决定**　输入输出类型、首个 Provider、错误契约和任务拆分。先不引入向量存储、文档切分或检索依赖。
 - **规划基线**　[PR #7](https://github.com/zhangqizong6/ai-foundation-orbit/pull/7) 已合并至 `944e889`。Notion「ai-foundation-orbit｜设计理念与知识归纳」承接原理和取舍，工程状态以本页和 GitHub 为准。
 
-## P3 候选任务
+## 原 P3 候选任务（已暂停）
 
 先用手算例子理解向量方向、维度和余弦相似度。共同评审模块边界与任务后再编码。下列条目为草案。
 
@@ -44,7 +54,7 @@
 
 本阶段只验证向量化和小样本排序。暂缓 Milvus、自动切分、混合检索与完整 RAG。
 
-## 后续方向
+## 原后续方向（待 P-X 复核）
 
 以[项目问答](docs/learning/context-selection.md)贯穿，按实验结果调整顺序，暂不固定阶段编号与工期。
 
