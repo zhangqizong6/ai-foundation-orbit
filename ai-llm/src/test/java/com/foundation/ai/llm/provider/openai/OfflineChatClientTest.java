@@ -15,6 +15,7 @@ import com.foundation.ai.llm.registry.DefaultChatModelRegistry;
 import com.foundation.ai.llm.exception.ChatException;
 import com.foundation.ai.llm.exception.ChatException.Code;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpHeaders;
@@ -27,6 +28,7 @@ import java.net.SocketTimeoutException;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.Arrays;
+import java.util.Locale;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
@@ -92,6 +94,60 @@ class OfflineChatClientTest {
     }
 
     @Test
+    @ResourceLock("java.util.Locale.default")
+    void preservesHistoryAndOmitsUnsetOptionsInTurkishLocale() {
+        Context context = new Context();
+        context.addMessage(new Message(MessageRole.USER, new TextContent("first question")));
+        context.addMessage(new Message(MessageRole.ASSISTANT, new TextContent("first answer")));
+        context.addMessage(new Message(MessageRole.USER, new TextContent("next")));
+        server.expect(requestTo(ENDPOINT))
+                .andExpect(content().json("{\"model\":\"first\",\"messages\":["
+                        + "{\"role\":\"user\",\"content\":\"first question\"},"
+                        + "{\"role\":\"assistant\",\"content\":\"first answer\"},"
+                        + "{\"role\":\"user\",\"content\":\"next\"}]}", true))
+                .andRespond(withSuccess(ANSWER, MediaType.APPLICATION_JSON));
+
+        Locale previous = Locale.getDefault();
+        Locale display = Locale.getDefault(Locale.Category.DISPLAY);
+        Locale format = Locale.getDefault(Locale.Category.FORMAT);
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+            client.chat(new ChatRequest("first", context));
+        } finally {
+            Locale.setDefault(previous);
+            Locale.setDefault(Locale.Category.DISPLAY, display);
+            Locale.setDefault(Locale.Category.FORMAT, format);
+        }
+        server.verify();
+    }
+
+    @Test
+    void preservesFirstFinishReasonAndPartialUsage() {
+        String body = "{\"choices\":[{\"message\":{\"content\":\"partial\"},\"finish_reason\":\"length\"},"
+                + "{\"message\":{\"content\":\"other\"},\"finish_reason\":\"stop\"}],"
+                + "\"usage\":{\"completion_tokens\":0}}";
+        server.expect(requestTo(ENDPOINT)).andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
+
+        ChatResponse response = client.chat(requestFor("first"));
+
+        server.verify();
+        assertThat(response.getMetadata().get("finishReason")).isEqualTo("length");
+        assertThat(response.getMessage().getRole()).isEqualTo(MessageRole.ASSISTANT);
+        assertThat(((TextContent) response.getMessage().getContent()).getText()).isEqualTo("partial");
+        assertThat(response.getUsage().getCompletionTokens()).isZero();
+        assertThat(response.getUsage().getPromptTokens()).isNull();
+        assertThat(response.getUsage().getTotalTokens()).isNull();
+    }
+
+    @Test
+    void rejectsUserMessageReturnedAsAnswer() {
+        String body = "{\"choices\":[{\"message\":{\"role\":\"user\",\"content\":\"echo\"}}]}";
+        server.expect(requestTo(ENDPOINT)).andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
+        assertThat(failure(requestFor("first")).getCode()).isEqualTo(Code.INVALID_RESPONSE);
+        server.verify();
+    }
+
+    @Test
     void missingUsageRemainsUnknown() {
         server.expect(requestTo(ENDPOINT)).andExpect(jsonPath("$.model").value("first"))
                 .andRespond(withSuccess(ANSWER, MediaType.APPLICATION_JSON));
@@ -102,6 +158,7 @@ class OfflineChatClientTest {
         assertThat(response.getUsage().getPromptTokens()).isNull();
         assertThat(response.getUsage().getCompletionTokens()).isNull();
         assertThat(response.getUsage().getTotalTokens()).isNull();
+        assertThat(response.getMetadata().contains("finishReason")).isFalse();
         assertThat(response.getMetadata().contains("responseId")).isFalse();
     }
 

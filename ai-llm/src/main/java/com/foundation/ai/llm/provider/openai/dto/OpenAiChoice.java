@@ -1,5 +1,7 @@
 package com.foundation.ai.llm.provider.openai.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 /**
  * @ClassName: OpenAiChoice
  * @description: OpenAI兼容聊天接口响应选项
@@ -11,6 +13,17 @@ public class OpenAiChoice {
     private Integer index;
 
     private OpenAiMessage message;
+
+    @JsonProperty("finish_reason")
+    private String finishReason;
+
+    public String getFinishReason() {
+        return finishReason;
+    }
+
+    public void setFinishReason(String finishReason) {
+        this.finishReason = finishReason;
+    }
 
     public Integer getIndex() {
         return index;
