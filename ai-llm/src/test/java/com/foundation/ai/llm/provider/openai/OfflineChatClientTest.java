@@ -148,6 +148,23 @@ class OfflineChatClientTest {
     }
 
     @Test
+    void sendsOnlyHistoryPresentWhenRequestWasCreated() {
+        Context session = new Context();
+        session.addMessage(new Message(MessageRole.USER, new TextContent("original")));
+        ChatRequest request = new ChatRequest("first", session);
+        session.clearMessages();
+        session.addMessage(new Message(MessageRole.USER, new TextContent("later")));
+
+        server.expect(requestTo(ENDPOINT))
+                .andExpect(content().json("{\"model\":\"first\",\"messages\":["
+                        + "{\"role\":\"user\",\"content\":\"original\"}]}", true))
+                .andRespond(withSuccess(ANSWER, MediaType.APPLICATION_JSON));
+
+        client.chat(request);
+        server.verify();
+    }
+
+    @Test
     void missingUsageRemainsUnknown() {
         server.expect(requestTo(ENDPOINT)).andExpect(jsonPath("$.model").value("first"))
                 .andRespond(withSuccess(ANSWER, MediaType.APPLICATION_JSON));
