@@ -4,17 +4,15 @@
 
 **AI Foundation Orbit** 是一个基于 Java 的 AI 应用架构实践项目。
 
-从成熟的 Java 工程能力出发，探索 **LLM、Embedding、RAG、Knowledge、Agent、Workflow** 等 AI 技术背后的工程设计与架构思想。
+Orbit 从一个应用问题出发：**模型回答用户之前，应该看到哪些信息？**
 
-它不追求堆砌 AI Demo，而是尝试回答一个更核心的问题：
+当前已实现同步文本聊天。应用决定本轮消息和模型，Orbit 固定请求内容、选择服务并转换协议。这样的分工让我们可以分别检查应用给了什么信息、请求发往哪里、服务返回了什么。
 
-> **一个真正可扩展、可维护的 AI 应用，应该如何被设计和构建？**
-
-**Foundation 是基础，Orbit 是不断扩展的能力边界。**
+[设计理念](ai-chat-init-context.md) · [阶段规划](ROADMAP.md) · [应用设计与评估](docs/learning/context-selection.md) · [架构决策](docs/adr/)
 
 ---
 
-## 🧩 Modules
+## 已实现模块
 
 ### AI Core
 
@@ -89,19 +87,11 @@ ai:
 
 ---
 
-## 🏗️ Project Structure
+## 为什么区分会话与请求
 
-```text
-ai-foundation-orbit
-├── ai-core
-│   └── AI 核心领域模型
-│
-├── ai-llm
-│   └── LLM 聊天能力
-│       └── OpenAI-compatible Provider
-│
-└── ...
-```
+用户发出问题后，会话还可以继续变化。构造 `ChatRequest` 时会复制消息序列和元数据映射，后续追加的消息不会进入这一轮。消息内容、元数据中的值和生成选项仍可能共享引用。详见[请求快照](docs/adr/0002-chat-request-snapshot.md)。
+
+调用方通过[异常码](docs/adr/0001-chat-errors.md)区分输入、配置、服务和响应问题，通过[逻辑模型 ID](docs/adr/0003-openai-model-routing.md)区分同名模型的不同部署。
 
 ---
 

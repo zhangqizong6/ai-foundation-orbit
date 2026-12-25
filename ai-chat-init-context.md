@@ -18,7 +18,7 @@
 
 **传统 Java 后端工程师 → 全栈工程师 → 架构设计师 → AI Application Engineer → AI Platform / AI Engineer**
 
-我希望充分利用已有 Java、前端预计架构工程能力的基础下，同时系统补充 LLM、RAG、Agent、Workflow、AI Infrastructure、AI Application Architecture 等能力。
+我希望充分利用已有 Java、前端与架构工程能力的基础下，同时系统补充 LLM、RAG、Agent、Workflow、AI Infrastructure、AI Application Architecture 等能力。
 
 因此，项目必须同时满足：
 
@@ -42,11 +42,9 @@
 
 项目不是一个简单 Demo，也不是单纯学习代码。
 
-目标是逐步构建：
+我希望学会从用户任务倒推 AI 应用的设计。以项目问答为例，系统要能给出正确答案、指出依据，在材料不足时说清楚还缺什么。模型、检索与工具都围绕这一目标选择。
 
-> **A Java-based foundation for building modern AI applications and exploring AI application architecture.**
-
-最终形成一个具有真实工程价值的 AI Application Foundation / AI Platform 雏形。
+Orbit 用 Java 实现可复用的基础能力，用小规模实验解释技术取舍。只有多个场景出现相同需求时，才考虑平台化。
 
 ---
 
@@ -93,51 +91,14 @@ Codex / Claude Code / IDE Agent 等主要负责：
 
 # 4. 总体学习路线
 
-项目不是一次性完成，而是随着我的职业能力逐步演进。
+以 **AI 产品设计、上下文工程和评估** 贯穿各阶段。先定义用户需要的结果与失败代价，再选技术。
 
-总体路线：
+1. **模型交互**。理解一次请求如何固定消息、选择模型、映射结果和暴露错误。
+2. **上下文选择**。学习 Embedding，用同一组材料比较全文输入、检索增强与按需查找。逐步研究权限、版本、记忆和上下文预算。
+3. **工具与执行**。先定义工具参数、权限、失败行为与返回证据，再按接入需求研究 MCP。流程已知时用 Workflow，下一步取决于中间结果时评估 Agent。
+4. **产品验证**。从第一组样例开始记录正确性、可追溯性、延迟和成本。观察用户能否核对答案、纠正错误、完成任务。根据失败样例决定下一轮投入。
 
-Java Engineering
-↓
-Software Architecture
-↓
-AI Fundamentals
-↓
-LLM
-↓
-Embedding
-↓
-Document Processing
-↓
-Vector Store
-↓
-Knowledge
-↓
-RAG
-↓
-Prompt / Context
-↓
-Tool Calling
-↓
-Memory
-↓
-Agent
-↓
-Workflow
-↓
-Model Routing / Gateway
-↓
-Evaluation
-↓
-Observability
-↓
-Security
-↓
-AI Platform Architecture
-
-核心思想：
-
-**边学习、边设计、边实现、边复盘，而不是先把所有理论学完再开始项目。**
+各方向可交叉迭代。详细用例见[上下文选择](docs/learning/context-selection.md)，执行顺序以[路线图](ROADMAP.md)为准。
 
 ---
 
@@ -181,7 +142,7 @@ AI Platform Architecture
 
 # 6. AI 技术方向
 
-重点学习和实现：
+以下是按需查阅的知识主题。具体实现由用例决定。
 
 ## AI 基础能力
 
@@ -197,7 +158,7 @@ AI Platform Architecture
 * Model Routing
 * Retry / Fallback
 
-## RAG
+## 上下文工程与 RAG
 
 * Document
 * Document Parsing
@@ -213,7 +174,7 @@ AI Platform Architecture
 ## Agent
 
 * Agent
-* Tool
+* Tool / MCP
 * Planning
 * Execution
 * Memory
@@ -263,63 +224,11 @@ Python 主要用于：
 
 ---
 
-# 8. ai-foundation-orbit 的初始模块方向
+# 8. 模块演进
 
-第一阶段优先设计稳定的基础抽象，而不是直接实现大量业务功能。
+当前只有 ai-core 和 ai-llm。共享领域概念归前者，聊天请求与厂商适配归后者。Embedding 接收文本，输出逐项对应的向量，没有聊天角色或会话历史。独立 ai-embedding 是待评审方案。
 
-预期方向：
-
-```text
-ai-foundation-orbit
-│
-├── core
-├── llm
-├── embedding
-├── document
-├── vector
-├── knowledge
-├── rag
-├── tool
-├── agent
-├── workflow
-├── memory
-├── evaluation
-└── ...
-```
-
-但：
-
-**不要为了看起来完整而一次性创建所有模块。**
-
-模块应该随着真实需求逐步出现。
-
-第一阶段重点：
-
-```text
-core
-llm
-embedding
-document
-vector
-```
-
-然后：
-
-```text
-knowledge
-rag
-```
-
-再逐步：
-
-```text
-tool
-memory
-agent
-workflow
-```
-
-最终再平台化。
+文档解析、索引、工具、记忆、评估可以先用样例验证。出现独立生命周期、明确调用方或需要替换的实现后，再讨论模块化。
 
 ---
 
@@ -383,35 +292,11 @@ workflow
 
 ---
 
-# 11. RAG 的核心设计认知
+# 11. 如何选择上下文
 
-当前已经形成的一个重要设计思想：
+小规模、已授权的材料可以直接提供给模型。材料超出预算或噪声影响回答时，再评估检索。问题依赖前一步结果时，考虑分步使用工具。
 
-```text
-Knowledge
-    ↓
-KnowledgeChunk
-    ↓
-Embedding
-    ↓
-Vector Store
-    ↓
-Retrieve chunkId
-    ↓
-Relational DB / Knowledge Store
-    ↓
-获取完整 Chunk 内容
-    ↓
-Context
-    ↓
-LLM
-```
-
-Vector Store 负责高效相似度检索；
-
-业务数据存储负责保存完整、可管理、可追踪的知识内容。
-
-不要机械复制这个方案，后续需要根据实际场景重新讨论。
+一种候选设计是让向量索引返回片段 ID，再从知识存储读取正文、版本与权限。优点是便于核对来源和撤销访问，代价是要处理索引滞后与回查开销。能否简化存储取决于更新频率、权限和一致性要求。
 
 ---
 
@@ -443,19 +328,7 @@ examples/
 * Test
 * Engineering Practices
 
-重要架构决策必须记录 ADR，例如：
-
-```text
-ADR-001 Why LLMClient abstraction
-ADR-002 Model Provider design
-ADR-003 Knowledge / KnowledgeChunk separation
-ADR-004 Vector Store responsibility
-ADR-005 Model Routing
-```
-
-目标不是写很多文档，而是让别人能够理解：
-
-**我为什么这样设计。**
+重要架构决策记录背景、候选方案、理由与代价。已采纳的决定见 [ADR 目录](docs/adr/)。
 
 ---
 
@@ -488,38 +361,11 @@ ADR-005 Model Routing
 
 ---
 
-# 14. 当前阶段工作规则
+# 14. 阶段工作方式
 
-目前不要急于实现所有 AI 能力。
+每阶段选一个可复现的问题，先学原理、比较方案，再一起确定架构和任务拆分。实现后检查测试、失败样例和适用边界。保留能解释下一次设计选择的结论。
 
-第一步：
-
-**正式设计 ai-foundation-orbit V1 总体架构和代码底座。**
-
-需要依次确定：
-
-1. Maven 多模块结构
-2. Parent / Module 关系
-3. core 职责
-4. llm 职责
-5. embedding 职责
-6. document 职责
-7. vector 职责
-8. 模块依赖关系
-9. 核心接口
-10. Configuration
-11. AutoConfiguration
-12. Exception
-13. Logging
-14. Testing
-15. 第三方 SDK Adapter
-16. README
-17. Architecture Documentation
-18. ADR
-19. Git Commit 规范
-20. 第一阶段实现边界
-
-在没有明确这些内容之前，不要直接大量生成业务代码。
+当前任务和待决项见 [ROADMAP](ROADMAP.md)。GitHub 保留工程事实和设计证据，Notion 展开整体规划、设计理念、案例和反思。
 
 ---
 
